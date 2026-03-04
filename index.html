@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Minesweeper</title>
+    <meta
+      name="description"
+      content="Sapu ranjau dari papan tanpa meledakkannya."
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@500;700&family=Pixelify+Sans:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="https://unpkg.com/lucide@latest" />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --bg: #bdbdbd;
+        --text: #000000;
+        --cell-out: #ffffff #7b7b7b #7b7b7b #ffffff;
+        --cell-in: #7b7b7b #ffffff #ffffff #7b7b7b;
+        --font: "Roboto Mono", monospace;
+        --title: "Pixelify Sans", cursive;
+      }
+      body {
+        font-family: var(--font);
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 40px 24px;
+        user-select: none;
+        touch-action: manipulation;
+      }
+
+      h1 {
+        font-family: var(--title);
+        font-size: 48px;
+        margin-bottom: 24px;
+        text-shadow:
+          2px 2px 0 #ffffff,
+          4px 4px 0 #7b7b7b;
+      }
+
+      .game-window {
+        background: #bdbdbd;
+        border-style: solid;
+        border-width: 6px;
+        border-color: var(--cell-out);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      }
+
+      .top-bar {
+        background: #bdbdbd;
+        border-style: solid;
+        border-width: 4px;
+        border-color: var(--cell-in);
+        padding: 8px 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .lcd {
+        background: #000000;
+        color: #ff0000;
+        font-family: var(--title);
+        font-size: 32px;
+        padding: 4px 8px;
+        border-radius: 2px;
+        min-width: 70px;
+        text-align: right;
+        box-shadow: inset 0 0 5px rgba(255, 0, 0, 0.2);
+      }
+
+      .face-btn {
+        width: 48px;
+        height: 48px;
+        background: #bdbdbd;
+        border-style: solid;
+        border-width: 4px;
+        border-color: var(--cell-out);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 24px;
+      }
+      .face-btn:active {
+        border-color: var(--cell-in);
+        transform: scale(0.98);
+      }
+
+      .board {
+        background: #7b7b7b;
+        border-style: solid;
+        border-width: 4px;
+        border-color: var(--cell-in);
+        display: grid;
+        grid-template-columns: repeat(10, 32px);
+        grid-template-rows: repeat(10, 32px);
+      }
+
+      .cell {
+        width: 32px;
+        height: 32px;
+        background: #bdbdbd;
+        border-style: solid;
+        border-width: 3px;
+        border-color: var(--cell-out);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 20px;
+        cursor: crosshair;
+      }
+      .cell:active:not(.revealed) {
+        border-color: var(--cell-in);
+      }
+
+      .cell.revealed {
+        border: 1px solid #7b7b7b;
+        border-right-color: #bdbdbd;
+        border-bottom-color: #bdbdbd;
+        background: #bdbdbd;
+      }
+
+      /* Colors for numbers */
+      .c-1 {
+        color: #0000ff;
+      }
+      .c-2 {
+        color: #008000;
+      }
+      .c-3 {
+        color: #ff0000;
+      }
+      .c-4 {
+        color: #000080;
+      }
+      .c-5 {
+        color: #800000;
+      }
+      .c-6 {
+        color: #008080;
+      }
+      .c-7 {
+        color: #000000;
+      }
+      .c-8 {
+        color: #808080;
+      }
+
+      .cell.mine {
+        background: #ff0000;
+      }
+
+      /* Configs */
+      .ctrls {
+        margin-top: 24px;
+        display: flex;
+        gap: 16px;
+      }
+      .diff-btn {
+        background: #e0e0e0;
+        border: 2px solid #7b7b7b;
+        padding: 8px 16px;
+        font-family: var(--font);
+        font-weight: 700;
+        cursor: pointer;
+        border-radius: 4px;
+      }
+      .diff-btn.active {
+        background: #7b7b7b;
+        color: white;
+        border-color: #000;
+      }
+
+      @media (max-width: 500px) {
+        .board {
+          grid-template-columns: repeat(10, 30px);
+          grid-template-rows: repeat(10, 30px);
+        }
+        .cell {
+          width: 30px;
+          height: 30px;
+          font-size: 18px;
+        }
+        .game-window {
+          padding: 12px;
+          border-width: 4px;
+        }
+        .face-btn {
+          width: 40px;
+          height: 40px;
+          font-size: 20px;
+        }
+        .lcd {
+          font-size: 24px;
+          min-width: 60px;
+        }
+      }
+    </style>
+  </head>
+  <body oncontextmenu="return false;">
+    <h1>MINESWEEPER</h1>
+
+    <div class="game-window">
+      <div class="top-bar">
+        <div class="lcd" id="flagsDisp">010</div>
+        <div class="face-btn" id="face" onclick="initGame()">&#128578;</div>
+        <div class="lcd" id="timeDisp">000</div>
+      </div>
+
+      <div class="board" id="board">
+        <!-- Cells injected -->
+      </div>
+    </div>
+
+    <div class="ctrls">
+      <button class="diff-btn active" id="btnE" onclick="setDiff('E')">
+        Beginner
+      </button>
+      <button class="diff-btn" id="btnI" onclick="setDiff('I')">
+        Intermediate
+      </button>
+    </div>
+
+    <script>
+      let rows = 10;
+      let cols = 10;
+      let totalMines = 10;
+      let grid = [];
+      let mines = [];
+      let flagsLeft = 0;
+      let time = 0;
+      let timer = null;
+      let isGameOver = false;
+      let firstClick = true;
+
+      const bEl = document.getElementById("board");
+      const fDisp = document.getElementById("flagsDisp");
+      const tDisp = document.getElementById("timeDisp");
+      const face = document.getElementById("face");
+
+      function setDiff(d) {
+        document
+          .querySelectorAll(".diff-btn")
+          .forEach((b) => b.classList.remove("active"));
+        if (d === "E") {
+          rows = 10;
+          cols = 10;
+          totalMines = 10;
+          document.getElementById("btnE").classList.add("active");
+        } else {
+          rows = 16;
+          cols = 16;
+          totalMines = 40;
+          document.getElementById("btnI").classList.add("active");
+        }
+
+        // Update CSS Grid
+        bEl.style.gridTemplateColumns = `repeat(${cols}, minmax(26px, 32px))`;
+        bEl.style.gridTemplateRows = `repeat(${rows}, minmax(26px, 32px))`;
+
+        initGame();
+      }
+
+      function pad(n) {
+        return n.toString().padStart(3, "0");
+      }
+
+      function initGame() {
+        clearInterval(timer);
+        time = 0;
+        isGameOver = false;
+        firstClick = true;
+        flagsLeft = totalMines;
+        mines = [];
+        grid = [];
+
+        tDisp.innerText = pad(time);
+        fDisp.innerText = pad(flagsLeft);
+        face.innerHTML = "&#128578;"; // Smile
+
+        bEl.innerHTML = "";
+
+        for (let r = 0; r < rows; r++) {
+          let rArr = [];
+          for (let c = 0; c < cols; c++) {
+            const cell = { r, c, mine: false, rev: false, f: false, val: 0 };
+            rArr.push(cell);
+
+            const el = document.createElement("div");
+            el.className = "cell";
+            el.id = `c_${r}_${c}`;
+
+            el.addEventListener("mousedown", (e) => handleMouse(e, r, c));
+            el.addEventListener("mouseup", () => {
+              if (!isGameOver) face.innerHTML = "&#128578;";
+            });
+
+            bEl.appendChild(el);
+          }
+          grid.push(rArr);
+        }
+      }
+
+      function placeMines(firstR, firstC) {
+        let placed = 0;
+        while (placed < totalMines) {
+          const r = Math.floor(Math.random() * rows);
+          const c = Math.floor(Math.random() * cols);
+
+          // Don't place on first click or already a mine
+          if (!grid[r][c].mine && !(r === firstR && c === firstC)) {
+            grid[r][c].mine = true;
+            mines.push({ r, c });
+            placed++;
+          }
+        }
+
+        // Calculate numbers
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (!grid[r][c].mine) {
+              let n = 0;
+              for (let i = -1; i <= 1; i++) {
+                for (let j = -1; j <= 1; j++) {
+                  if (
+                    r + i >= 0 &&
+                    r + i < rows &&
+                    c + j >= 0 &&
+                    c + j < cols
+                  ) {
+                    if (grid[r + i][c + j].mine) n++;
+                  }
+                }
+              }
+              grid[r][c].val = n;
+            }
+          }
+        }
+      }
+
+      function handleMouse(e, r, c) {
+        if (isGameOver) return;
+
+        if (e.button === 0) {
+          // Left
+          face.innerHTML = "&#128558;"; // O face
+          if (!grid[r][c].f) reveal(r, c);
+        } else if (e.button === 2) {
+          // Right
+          e.preventDefault();
+          toggleFlag(r, c);
+        }
+      }
+
+      function reveal(r, c) {
+        if (isGameOver || grid[r][c].rev || grid[r][c].f) return;
+
+        if (firstClick) {
+          firstClick = false;
+          placeMines(r, c);
+          timer = setInterval(() => {
+            time++;
+            tDisp.innerText = pad(time);
+          }, 1000);
+        }
+
+        grid[r][c].rev = true;
+        const el = document.getElementById(`c_${r}_${c}`);
+        el.classList.add("revealed");
+
+        if (grid[r][c].mine) {
+          el.classList.add("mine");
+          el.innerHTML = "&#128163;"; // Bomb
+          gameOver(false);
+        } else {
+          if (grid[r][c].val > 0) {
+            el.innerText = grid[r][c].val;
+            el.classList.add(`c-${grid[r][c].val}`);
+          } else {
+            // Flood fill
+            for (let i = -1; i <= 1; i++) {
+              for (let j = -1; j <= 1; j++) {
+                if (r + i >= 0 && r + i < rows && c + j >= 0 && c + j < cols) {
+                  reveal(r + i, c + j);
+                }
+              }
+            }
+          }
+          checkWin();
+        }
+      }
+
+      function toggleFlag(r, c) {
+        if (isGameOver || grid[r][c].rev) return;
+
+        const el = document.getElementById(`c_${r}_${c}`);
+
+        if (!grid[r][c].f && flagsLeft > 0) {
+          grid[r][c].f = true;
+          el.innerHTML = '<span style="color:red">&#9873;</span>'; // Flag
+          flagsLeft--;
+        } else if (grid[r][c].f) {
+          grid[r][c].f = false;
+          el.innerHTML = "";
+          flagsLeft++;
+        }
+        fDisp.innerText = pad(flagsLeft);
+      }
+
+      function gameOver(win) {
+        isGameOver = true;
+        clearInterval(timer);
+
+        if (win) {
+          face.innerHTML = "&#128526;"; // Cool sunglasses
+          // Flag all remaining mines
+          mines.forEach((m) => {
+            if (!grid[m.r][m.c].f) {
+              document.getElementById(`c_${m.r}_${m.c}`).innerHTML =
+                '<span style="color:red">&#9873;</span>';
+            }
+          });
+          fDisp.innerText = pad(0);
+        } else {
+          face.innerHTML = "&#128128;"; // Skull/Dead
+          // Reveal mines
+          mines.forEach((m) => {
+            if (!grid[m.r][m.c].f && !grid[m.r][m.c].rev) {
+              const bombEl = document.getElementById(`c_${m.r}_${m.c}`);
+              bombEl.classList.add("revealed");
+              bombEl.innerHTML = "&#128163;";
+            }
+          });
+          // Find wrong flags
+          for (let i = 0; i < rows; i++) {
+            for (let j = 0; j < cols; j++) {
+              if (grid[i][j].f && !grid[i][j].mine) {
+                const wrongEl = document.getElementById(`c_${i}_${j}`);
+                wrongEl.classList.add("revealed");
+                wrongEl.innerHTML = "&#10060;"; // Cross mark
+              }
+            }
+          }
+        }
+      }
+
+      function checkWin() {
+        let revCount = 0;
+        for (let i = 0; i < rows; i++) {
+          for (let j = 0; j < cols; j++) {
+            if (grid[i][j].rev) revCount++;
+          }
+        }
+        if (revCount === rows * cols - totalMines) {
+          gameOver(true);
+        }
+      }
+
+      window.onload = initGame;
+    </script>
+  </body>
+</html>
